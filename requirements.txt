@@ -1,0 +1,7 @@
+Flask
+Werkzeug
+gunicorn
+itsdangerous
+Jinja2
+MarkupSafe
+click

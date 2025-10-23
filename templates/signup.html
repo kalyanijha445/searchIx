@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Sign Up - SearchIX</title>
+     <meta name="theme-color" content="#e63946">
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #e63946;
+            --background-color: #f8f9fa; /* Kept for reference, but body will be white */
+            --form-bg-color: #ffffff;
+            --text-color: #343a40;
+            --light-text-color: #8a8a8a;
+            --border-color: #e9ecef;
+            --shadow-color: rgba(100, 100, 100, 0.08);
+            --white-color: #ffffff;
+            --valid-color: #2a9d8f;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; 
+            font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+
+        html, body {
+            height: 100%;
+            overflow: hidden; 
+        }
+
+        /* MODIFICATION START: Body is now the main background, creating the container-less look */
+        body {
+            background-color: var(--white-color); /* The entire page is white */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+        }
+
+        /* The container is now invisible, acting only as a width and padding constraint */
+        .signup-container {
+            width: 100%;
+            max-width: 420px;
+            padding: 25px;
+            /* Removed background-color, border-radius, and box-shadow to make it disappear */
+        }
+        /* MODIFICATION END */
+
+        .header-title {
+            text-align: center;
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: var(--primary-color);
+            margin-bottom: 15px;
+        }
+
+        .form-group { margin-bottom: 10px; position: relative; } 
+        .form-row { display: flex; gap: 10px; } 
+        .form-row .form-group { flex: 1; }
+
+        .input-icon {
+            position: absolute; left: 15px; top: 50%; 
+            transform: translateY(-50%); color: var(--light-text-color);
+            font-size: 0.9rem;
+        }
+
+        input, select {
+            width: 100%; padding: 12px 12px 12px 45px;
+            border: 1px solid var(--border-color); border-radius: 10px;
+            font-size: 0.9rem; color: var(--text-color);
+            background-color: var(--background-color);
+            transition: all 0.2s ease;
+        }
+
+        input:focus, select:focus {
+            outline: none; border-color: var(--primary-color);
+            background-color: var(--white-color);
+            box-shadow: 0 0 5px rgba(230, 57, 70, 0.1);
+        }
+        
+        .flash {
+            padding: 10px; border-radius: 8px; margin-bottom: 12px;
+            text-align: center; font-weight: 500; font-size: 0.85rem;
+            background-color: #e639462a; color: var(--primary-color);
+            border: 1px solid #e639465c;
+        }
+
+        .contact-group { display: flex; align-items: center; position: relative; }
+        .contact-group .prefix {
+            position: absolute;
+            left: 45px; 
+            top: 50%; transform: translateY(-50%);
+            font-size: 0.9rem; color: var(--text-color);
+            pointer-events: none;
+        }
+        .contact-group input {
+            padding-left: 80px; 
+        }
+        
+        #password-info {
+            list-style-type: none;
+            padding: 0;
+            margin: -5px 0 8px 5px; 
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+        #password-info li {
+            font-size: 0.75rem; 
+            color: var(--light-text-color);
+            padding: 1px 0; 
+            transition: color 0.3s ease;
+        }
+        #password-info li .fa-li { font-size: 0.7rem; transition: all 0.3s ease; }
+        #password-info li.valid { color: var(--valid-color); }
+
+        .btn-submit {
+            width: 100%; padding: 13px; border: none; border-radius: 10px;
+            background: var(--primary-color);
+            color: white; font-size: 1rem; font-weight: 500; cursor: pointer;
+            transition: filter 0.2s ease-out;
+            margin-top: 15px; 
+            margin-bottom: 12px;
+        }
+        .btn-submit:hover { 
+            filter: brightness(110%);
+        }
+
+        .form-footer-text { text-align: center; font-size: 0.85rem; } 
+        .form-footer-text a { color: var(--primary-color); text-decoration: none; font-weight: 500; }
+    </style>
+</head>
+<body>
+    <div class="signup-container">
+        <h1 class="header-title">Create Account</h1>
+        
+        {% if get_flashed_messages() %}
+            <div class="flash">{{ get_flashed_messages() | first }}</div>
+        {% endif %}
+
+        <form action="{{ url_for('signup') }}" method="POST" id="signupForm" onsubmit="return validateForm()">
+            <div class="form-row">
+                <div class="form-group">
+                    <i class="input-icon fa-solid fa-user"></i>
+                    <input type="text" name="name" placeholder="Full Name" required>
+                </div>
+                <div class="form-group">
+                    <i class="input-icon fa-solid fa-cake-candles"></i>
+                    <input type="number" name="age" placeholder="Age" required min="1">
+                </div>
+            </div>
+            <div class="form-group">
+                <i class="input-icon fa-solid fa-envelope"></i>
+                <input type="email" name="email" placeholder="Email ID" required>
+            </div>
+            <div class="form-group">
+                <div class="contact-group">
+                    <i class="input-icon fa-solid fa-phone"></i>
+                    <span class="prefix">+91</span>
+                    <input type="tel" name="contact" placeholder="Contact Number" required pattern="\d{10}" title="Must be 10 digits">
+                </div>
+            </div>
+            <div class="form-group">
+                <i class="input-icon fa-solid fa-lock"></i>
+                <input type="password" id="password" name="password" placeholder="Password" required>
+            </div>
+            <ul id="password-info" class="fa-ul">
+                <li id="length"><span class="fa-li"><i class="fas fa-times-circle"></i></span>8+ characters</li>
+                <li id="uppercase"><span class="fa-li"><i class="fas fa-times-circle"></i></span>Uppercase</li>
+                <li id="number"><span class="fa-li"><i class="fas fa-times-circle"></i></span>Number</li>
+                <li id="special"><span class="fa-li"><i class="fas fa-times-circle"></i></span>Special</li>
+            </ul>
+            <div class="form-group">
+                <i class="input-icon fa-solid fa-shield-halved"></i>
+                <input type="password" id="confirm_password" name="confirm_password" placeholder="Confirm Password" required>
+            </div>
+            <div class="form-group">
+                <i class="input-icon fa-solid fa-id-card"></i>
+                <input type="text" name="aadhaar" placeholder="Aadhaar Number" required pattern="\d{12}" title="Must be 12 digits">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <i class="input-icon fa-solid fa-calendar-days"></i>
+                    <input type="text" name="dob" placeholder="Date of Birth" onfocus="(this.type='date')" onblur="(this.type='text')" required>
+                </div>
+                <div class="form-group">
+                    <select name="blood_group" required aria-label="Select Blood Group" style="padding-left: 15px;">
+                        <option value="" disabled selected>Blood Group</option>
+                        <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+                        <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <i class="input-icon fa-solid fa-city"></i>
+                    <input type="text" name="city" placeholder="City" required>
+                </div>
+                <div class="form-group">
+                    <i class="input-icon fa-solid fa-map-location-dot"></i>
+                    <input type="text" name="state" placeholder="State" required>
+                </div>
+                <div class="form-group">
+                    <i class="input-icon fa-solid fa-map-pin"></i>
+                    <input type="text" name="pincode" placeholder="Pin" required pattern="\d{6}" title="Must be 6 digits">
+                </div>
+            </div>
+            <button type="submit" class="btn-submit">Sign Up</button>
+            <div class="form-footer-text"><p>Already have an account? <a href="{{ url_for('login') }}">Log In</a></p></div>
+        </form>
+    </div>
+    
+    <script>
+        const passwordInput = document.getElementById('password');
+        const passwordInfo = document.getElementById('password-info');
+        
+        const length = document.getElementById('length');
+        const uppercase = document.getElementById('uppercase');
+        const number = document.getElementById('number');
+        const special = document.getElementById('special');
+        const checks = [
+            { el: length, regex: /.{8,}/, valid: false },
+            { el: uppercase, regex: /[A-Z]/, valid: false },
+            { el: number, regex: /[0-9]/, valid: false },
+            { el: special, regex: /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/, valid: false }
+        ];
+
+        passwordInput.addEventListener('focus', () => {
+            passwordInfo.style.maxHeight = '90px'; 
+        });
+        
+        passwordInput.addEventListener('keyup', () => {
+            const pw = passwordInput.value;
+            checks.forEach(check => {
+                check.valid = check.regex.test(pw);
+                const icon = check.el.querySelector('.fa-li i');
+                if (check.valid) {
+                    check.el.classList.add('valid');
+                    icon.classList.remove('fa-times-circle');
+                    icon.classList.add('fa-check-circle');
+                } else {
+                    check.el.classList.remove('valid');
+                    icon.classList.remove('fa-check-circle');
+                    icon.classList.add('fa-times-circle');
+                }
+            });
+        });
+        
+        function validateForm() {
+            const pw = passwordInput.value;
+            if (pw !== document.getElementById('confirm_password').value) {
+                alert("Passwords do not match!"); 
+                return false;
+            }
+            
+            const allValid = checks.every(check => check.valid);
+            if (!allValid) {
+                 alert("Password does not meet all the required criteria.");
+                 return false;
+            }
+
+            return true;
+        }
+    </script>
+</body>
+</html>

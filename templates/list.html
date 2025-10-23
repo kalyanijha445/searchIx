@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports List - SearchIX</title>
+     <meta name="theme-color" content="#e63946">
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #e63946;
+            --background-color: #f8f9fa;
+            --form-bg-color: #ffffff;
+            --text-color: #343a40;
+            --light-text-color: #8a8a8a;
+            --shadow-color: rgba(100, 100, 100, 0.08);
+            --white-color: #ffffff;
+            --border-color: #e9ecef;
+            --lost-tag-bg: #e639461a;
+            --lost-tag-color: #e63946;
+            --found-tag-bg: #2a9d8f1a;
+            --found-tag-color: #2a9d8f;
+        }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; 
+        font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+
+    body {
+        background-color: var(--background-color); color: var(--text-color);
+        transition: filter 0.3s ease;
+        padding-bottom: 80px; 
+        font-weight: 400;
+    }
+    
+    .blur-background { filter: blur(5px); pointer-events: none; }
+
+    .app-shell {
+        min-height: 100vh;
+        display: flex; flex-direction: column;
+    }
+
+    .top-nav {
+        display: flex; 
+        justify-content: center; 
+        align-items: center;
+        padding: 15px 20px; 
+        background-color: var(--white-color);
+        border-bottom: 1px solid var(--border-color);
+        position: sticky; 
+        top: 0; 
+        z-index: 100;
+    }
+
+    .top-nav-content {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+        max-width: 900px; 
+    }
+
+    .top-nav-btn {
+        background: none; border: none; font-size: 1.5rem;
+        color: var(--text-color); cursor: pointer;
+    }
+
+    .top-nav h1 { font-size: 1.5rem; color: var(--primary-color); font-weight: 600; }
+    
+    .side-menu {
+        position: fixed; top: 0; left: 0; width: 80%; max-width: 320px; height: 100%;
+        background-color: var(--white-color); 
+        box-shadow: 5px 0 30px rgba(0,0,0,0.05);
+        transform: translateX(-100%); transition: transform 0.3s ease-in-out;
+        z-index: 200; display: flex; flex-direction: column;
+    }
+    .side-menu.open { transform: translateX(0); }
+    .side-menu-header { display: flex; align-items: center; padding: 20px; border-bottom: 1px solid var(--border-color); }
+    .side-menu-header img { width: 45px; height: 45px; border-radius: 50%; } 
+    .side-menu-header span { font-size: 1.3rem; font-weight: 600; margin-left: 15px; } 
+    
+    .side-menu-content { padding: 15px; overflow-y: auto; }
+
+    .collapsible-section {
+        background: var(--background-color);
+        border-radius: 12px;
+        margin-bottom: 12px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+        transition: all 0.3s ease;
+    }
+    .collapsible-section:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(0,0,0,0.07);
+    }
+
+    .collapsible-header {
+        display: flex; 
+        align-items: center;
+        padding: 18px 20px;
+        cursor: pointer;
+        font-size: 1.05rem;
+        font-weight: 500;
+    }
+
+    .collapsible-header .fas {
+        width: 30px;
+        font-size: 1.1rem;
+        color: var(--primary-color);
+        margin-right: 15px;
+        transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .collapsible-header .fa-chevron-down {
+        margin-left: auto;
+        margin-right: 0;
+        font-size: 0.9rem;
+        color: var(--light-text-color);
+    }
+    .collapsible-header.active .fa-chevron-down {
+        transform: rotate(-180deg);
+    }
+
+    .collapsible-content {
+        max-height: 0;
+        overflow: hidden;
+        transition: max-height 0.4s ease-out, padding 0.3s ease-out;
+        color: var(--text-color);
+        font-size: 0.95rem;
+        font-weight: 300;
+        padding: 0 20px;
+        opacity: 0;
+        transition: max-height 0.4s ease-out, padding 0.3s ease-out, opacity 0.2s ease-in;
+    }
+    .collapsible-content p {
+        padding-bottom: 20px;
+    }
+    .collapsible-content.open {
+        opacity: 1;
+        transition: max-height 0.4s ease-out, padding 0.3s ease-out, opacity 0.3s ease-in 0.1s;
+    }
+    
+    .user-profile-modal {
+        position: fixed; top: 0; right: 0; width: 85%; max-width: 350px; height: 100%;
+        background-color: var(--white-color); 
+        box-shadow: -5px 0 30px rgba(0,0,0,0.05);
+        transform: translateX(100%); transition: transform 0.3s ease-in-out;
+        z-index: 200; display: flex; flex-direction: column;
+    }
+    .user-profile-modal.open { transform: translateX(0); }
+    .profile-header { 
+        padding: 25px 20px; 
+        background-color: var(--primary-color);
+        color: var(--white-color); text-align: center;
+    }
+    .profile-header h2 { font-size: 1.5rem; font-weight: 500; }
+    .profile-content { padding: 20px; overflow-y: auto; flex-grow: 1; display: flex; flex-direction: column; }
+    
+    .profile-info-grid { display: flex; flex-direction: column; gap: 22px; margin-bottom: 25px; } 
+    .profile-info-item { display: flex; align-items: center; }
+    .profile-info-icon { font-size: 1.3rem; color: var(--primary-color); width: 35px; text-align: center; margin-right: 18px; opacity: 0.8; }
+    .profile-info-text .label { font-size: 0.75rem; color: var(--light-text-color); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 400; }
+    .profile-info-text .value { font-size: 1rem; font-weight: 500; color: var(--text-color); }
+    
+    .profile-content-footer { margin-top: auto; }
+
+    .backdrop {
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+        background-color: rgba(0,0,0,0.4); opacity: 0; transition: opacity 0.3s ease;
+        pointer-events: none; z-index: 199;
+    }
+    .backdrop.visible { opacity: 1; pointer-events: auto; }
+
+    main {
+        padding: 20px; 
+        background-color: var(--background-color);
+        width: 100%;
+        max-width: 900px;
+        margin: 0 auto;
+    }
+
+    .bottom-nav {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        background-color: var(--white-color);
+        display: flex;
+        justify-content: space-around;
+        padding: 10px 0;
+        box-shadow: 0 -2px 20px var(--shadow-color);
+        z-index: 150;
+    }
+    .nav-link {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-decoration: none;
+        color: var(--light-text-color);
+        font-size: 0.8rem;
+        transition: color 0.2s ease;
+        font-weight: 400;
+    }
+    .nav-link .fas {
+        font-size: 1.4rem;
+        margin-bottom: 4px;
+    }
+    .nav-link:hover, .nav-link.active {
+        color: var(--primary-color);
+    }
+
+    .logout-btn {
+        display: block;
+        width: 100%;
+        padding: 14px;
+        margin-top: 20px;
+        background-color: var(--primary-color);
+        color: var(--white-color);
+        border: none;
+        border-radius: 8px;
+        text-align: center;
+        text-decoration: none;
+        font-size: 1.1rem;
+        font-weight: 500;
+        transition: all 0.2s ease;
+    }
+    .logout-btn:hover {
+        filter: brightness(110%);
+        transform: none;
+        box-shadow: none;
+    }
+    .logout-btn .fas {
+        margin-left: 8px;
+    }
+
+    .search-filter-container {
+        display: flex;
+        gap: 15px;
+        margin-bottom: 25px;
+    }
+
+    .search-bar {
+        flex-grow: 1;
+        position: relative;
+    }
+
+    .search-bar input {
+        width: 100%;
+        padding: 12px 15px 12px 45px;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        font-size: 1rem;
+    }
+
+    .search-bar .fa-search {
+        position: absolute;
+        left: 15px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--light-text-color);
+    }
+
+    .filter-btn {
+        background-color: var(--white-color);
+        border: 1px solid var(--border-color);
+        padding: 0 20px;
+        border-radius: 8px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .card-list {
+        display: grid;
+        gap: 20px;
+    }
+
+    .card {
+        background-color: var(--white-color);
+        border-radius: 15px;
+        box-shadow: 0 8px 40px var(--shadow-color);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .card-image-container {
+        position: relative;
+    }
+
+    .card-image {
+        width: 100%;
+        height: 220px;
+        object-fit: cover;
+        background-color: var(--border-color);
+    }
+
+    .report-type-tag {
+        position: absolute;
+        top: 15px;
+        left: 15px;
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
+    .report-type-tag.lost {
+        background-color: var(--lost-tag-bg);
+        color: var(--lost-tag-color);
+    }
+
+    .report-type-tag.found {
+        background-color: var(--found-tag-bg);
+        color: var(--found-tag-color);
+    }
+
+    .card-content {
+        padding: 20px;
+        flex-grow: 1;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .card-title {
+        font-size: 1.5rem;
+        font-weight: 600;
+        margin-bottom: 12px;
+    }
+
+    .card-details {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 15px;
+        font-size: 0.95rem;
+        margin-bottom: 20px;
+    }
+
+    .detail-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .detail-item .fas {
+        width: 18px;
+        text-align: center;
+        color: var(--primary-color);
+    }
+    
+    .detail-item span {
+        font-weight: 300;
+    }
+
+    .card-footer {
+        margin-top: auto;
+        padding-top: 15px;
+        border-top: 1px solid var(--border-color);
+    }
+
+    .reporter-info {
+        font-size: 0.85rem;
+        color: var(--light-text-color);
+        font-weight: 300;
+        margin-bottom: 15px;
+    }
+    
+    .empty-state {
+        text-align: center;
+        padding: 50px 20px;
+        background-color: var(--white-color);
+        border-radius: 15px;
+        color: var(--light-text-color);
+    }
+    .empty-state .fas {
+        font-size: 3rem;
+        margin-bottom: 15px;
+    }
+    .empty-state p {
+        font-size: 1.1rem;
+        color: var(--text-color);
+    }
+    
+    .filter-modal {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        background-color: var(--white-color);
+        border-top-left-radius: 20px;
+        border-top-right-radius: 20px;
+        box-shadow: 0 -5px 30px rgba(0,0,0,0.1);
+        transform: translateY(100%);
+        transition: transform 0.3s ease-in-out;
+        z-index: 200;
+        display: flex;
+        flex-direction: column;
+        max-height: 80vh;
+    }
+    .filter-modal.open { transform: translateY(0); }
+    .filter-modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 15px 20px;
+        border-bottom: 1px solid var(--border-color);
+        flex-shrink: 0;
+    }
+    .filter-modal-header h3 { font-size: 1.2rem; font-weight: 600; }
+    .filter-modal-header .close-btn {
+        background: none; border: none; font-size: 2rem;
+        color: var(--light-text-color); cursor: pointer;
+        line-height: 1;
+    }
+    .filter-modal-content {
+        padding: 20px;
+        overflow-y: auto;
+    }
+    .filter-form-group { margin-bottom: 20px; }
+    .filter-form-group label {
+        display: block; font-weight: 500;
+        margin-bottom: 10px; font-size: 0.95rem;
+    }
+    .radio-group { display: flex; gap: 10px; flex-wrap: wrap; }
+    .radio-group input[type="radio"] { display: none; }
+    .radio-group label {
+        padding: 8px 16px; border: 1px solid var(--border-color);
+        border-radius: 20px; cursor: pointer;
+        transition: all 0.2s ease;
+        margin-bottom: 0;
+        font-weight: 400;
+    }
+    .radio-group input[type="radio"]:checked + label {
+        background-color: var(--primary-color);
+        color: var(--white-color);
+        border-color: var(--primary-color);
+    }
+    .range-group { display: flex; align-items: center; gap: 10px; }
+    .range-group input {
+        width: 100%; padding: 10px; border: 1px solid var(--border-color);
+        border-radius: 8px; font-size: 1rem;
+    }
+    .range-group span { color: var(--light-text-color); }
+    .filter-modal-footer {
+        padding: 15px 20px; border-top: 1px solid var(--border-color);
+        display: flex; gap: 15px;
+        flex-shrink: 0;
+    }
+    .filter-modal-footer button {
+        flex-grow: 1; padding: 14px; border-radius: 8px;
+        border: none; font-size: 1rem; font-weight: 500; cursor: pointer;
+    }
+    .apply-btn {
+        background-color: var(--primary-color); color: var(--white-color);
+        transition: filter 0.2s ease;
+    }
+    .apply-btn:hover { filter: brightness(110%); }
+    .reset-btn {
+        background-color: var(--border-color); color: var(--text-color);
+    }
+    
+    #no-results-message {
+        display: none;
+        text-align: center;
+        padding: 50px 20px;
+        background-color: var(--white-color);
+        border-radius: 15px;
+        color: var(--light-text-color);
+    }
+    #no-results-message .fas {
+        font-size: 3rem;
+        margin-bottom: 15px;
+    }
+    #no-results-message p {
+        font-size: 1.1rem;
+        color: var(--text-color);
+    }
+    
+    /* MODIFICATION START: New Styles for More Info & Delete Button */
+    .card-more-info {
+        max-height: 0;
+        overflow: hidden;
+        transition: max-height 0.4s ease-out;
+        background-color: var(--background-color);
+        margin: 20px -20px -20px -20px;
+        padding: 0 20px;
+        border-top: 1px solid var(--border-color);
+    }
+
+    .more-details-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 15px;
+        padding: 20px 0;
+        font-size: 0.9rem;
+    }
+    
+    .more-details-grid .detail-item b {
+        font-weight: 500;
+        margin-right: 5px;
+    }
+
+    @media (min-width: 500px) {
+        .more-details-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    .card-actions {
+        display: flex;
+        gap: 10px;
+    }
+    .action-btn {
+        flex-grow: 1;
+        padding: 10px;
+        border: none;
+        border-radius: 8px;
+        font-size: 0.9rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+    }
+    .info-btn {
+        background-color: var(--border-color);
+        color: var(--text-color);
+    }
+    .info-btn:hover {
+        background-color: #d8dde2;
+    }
+    .delete-btn {
+        background-color: var(--lost-tag-bg);
+        color: var(--lost-tag-color);
+    }
+    .delete-btn:hover {
+        background-color: #e639463a;
+    }
+    /* MODIFICATION END */
+    
+</style>
+</head>
+<body>
+
+<nav class="side-menu" id="side-menu">
+    <div class="side-menu-header">
+        <img src="{{ url_for('static', filename='logo.png') }}" alt="SearchIX Logo">
+        <span><b>SearchIX</b></span>
+    </div>
+    <div class="side-menu-content">
+         <div class="collapsible-section">
+            <div class="collapsible-header">
+                <i class="fas fa-building-shield"></i>
+                <span>Nearby Police Station</span>
+                <i class="fas fa-chevron-down"></i>
+            </div>
+            <div class="collapsible-content">
+                <p>Fetching your location to find the nearest police station... (This is a placeholder)</p>
+            </div>
+        </div>
+        <div class="collapsible-section">
+            <div class="collapsible-header">
+                <i class="fas fa-info-circle"></i>
+                <span>About Us</span>
+                <i class="fas fa-chevron-down"></i>
+            </div>
+            <div class="collapsible-content">
+                <p>SearchIX is a community-driven platform dedicated to connecting people and helping to find lost individuals. Our mission is to leverage technology to bring loved ones back together.</p>
+            </div>
+        </div>
+         <div class="collapsible-section">
+            <div class="collapsible-header">
+                <i class="fas fa-envelope-open-text"></i>
+                <span>Contact Us</span>
+                <i class="fas fa-chevron-down"></i>
+            </div>
+            <div class="collapsible-content">
+                <p>For support or inquiries, please email us at: support@searchix.dev (This is a placeholder)</p>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- START: USER PROFILE MODAL (same as dashboard) -->
+<div class="user-profile-modal" id="user-profile">
+    <div class="profile-header"><h2>User Profile</h2></div>
+    {% if user %}
+    <div class="profile-content">
+        <div class="profile-info-grid">
+            <div class="profile-info-item">
+                <i class="fas fa-user-circle profile-info-icon"></i>
+                <div class="profile-info-text">
+                    <span class="label">Full Name</span>
+                    <p class="value">{{ user.name }}</p>
+                </div>
+            </div>
+            <div class="profile-info-item">
+                <i class="fas fa-envelope profile-info-icon"></i>
+                <div class="profile-info-text">
+                    <span class="label">Email ID</span>
+                    <p class="value">{{ user.email }}</p>
+                </div>
+            </div>
+            <div class="profile-info-item">
+                <i class="fas fa-phone-alt profile-info-icon"></i>
+                <div class="profile-info-text">
+                    <span class="label">Contact No.</span>
+                    <p class="value">{{ user.contact }}</p>
+                </div>
+            </div>
+            <div class="profile-info-item">
+                <i class="fas fa-id-card profile-info-icon"></i>
+                <div class="profile-info-text">
+                    <span class="label">Aadhaar No.</span>
+                    <p class="value">{{ user.aadhaar }}</p>
+                </div>
+            </div>
+            <div class="profile-info-item">
+                <i class="fas fa-birthday-cake profile-info-icon"></i>
+                <div class="profile-info-text">
+                    <span class="label">Date of Birth</span>
+                    <p class="value">{{ user.dob }}</p>
+                </div>
+            </div>
+            <div class="profile-info-item">
+                <i class="fas fa-tint profile-info-icon"></i>
+                <div class="profile-info-text">
+                    <span class="label">Blood Group</span>
+                    <p class="value">{{ user.blood_group }}</p>
+                </div>
+            </div>
+            <div class="profile-info-item">
+                <i class="fas fa-map-marked-alt profile-info-icon"></i>
+                <div class="profile-info-text">
+                    <span class="label">Location</span>
+                    <p class="value">{{ user.city }}, {{ user.state }}, {{ user.pincode }}</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="profile-content-footer">
+            <a href="{{ url_for('logout') }}" class="logout-btn">Logout <i class="fas fa-sign-out-alt"></i></a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+<!-- END: USER PROFILE MODAL -->
+
+<!-- START: NEW FILTER MODAL -->
+<div class="filter-modal" id="filter-modal">
+    <div class="filter-modal-header">
+        <h3>Filter Reports</h3>
+        <button class="close-btn" id="close-filter-btn" aria-label="Close filters">&times;</button>
+    </div>
+    <div class="filter-modal-content">
+        <form id="filter-form">
+            <div class="filter-form-group">
+                <label>Report Type</label>
+                <div class="radio-group">
+                    <input type="radio" id="type-all" name="report_type" value="all" checked>
+                    <label for="type-all">All</label>
+                    <input type="radio" id="type-lost" name="report_type" value="lost">
+                    <label for="type-lost">Lost</label>
+                    <input type="radio" id="type-found" name="report_type" value="found">
+                    <label for="type-found">Found</label>
+                </div>
+            </div>
+            <div class="filter-form-group">
+                <label>Gender</label>
+                <div class="radio-group">
+                    <input type="radio" id="gender-all" name="gender" value="all" checked>
+                    <label for="gender-all">All</label>
+                    <input type="radio" id="gender-male" name="gender" value="Male">
+                    <label for="gender-male">Male</label>
+                    <input type="radio" id="gender-female" name="gender" value="Female">
+                    <label for="gender-female">Female</label>
+                </div>
+            </div>
+            <div class="filter-form-group">
+                <label>Age Range</label>
+                <div class="range-group">
+                    <input type="number" id="min-age" placeholder="Min" min="0">
+                    <span>-</span>
+                    <input type="number" id="max-age" placeholder="Max" min="0">
+                </div>
+            </div>
+             <div class="filter-form-group">
+                <label>Date Reported</label>
+                <div class="range-group">
+                    <input type="date" id="start-date" title="Start Date">
+                    <span>to</span>
+                    <input type="date" id="end-date" title="End Date">
+                </div>
+            </div>
+        </form>
+    </div>
+    <div class="filter-modal-footer">
+        <button class="reset-btn" id="reset-filters-btn">Reset</button>
+        <button class="apply-btn" id="apply-filters-btn">Apply Filters</button>
+    </div>
+</div>
+<!-- END: NEW FILTER MODAL -->
+
+
+<div class="backdrop" id="backdrop"></div>
+
+<div class="app-shell" id="app-shell">
+    <header class="top-nav">
+        <div class="top-nav-content">
+            <button class="top-nav-btn" id="menu-btn" aria-label="Open navigation menu"><i class="fas fa-bars"></i></button>
+            <h1>SearchIX</h1>
+            <button class="top-nav-btn" id="user-btn" aria-label="Open user profile"><i class="fas fa-user-circle"></i></button>
+        </div>
+    </header>
+    
+    <main>
+        <div class="search-filter-container">
+            <div class="search-bar">
+                <i class="fas fa-search"></i>
+                <input type="text" id="search-input" placeholder="Search by name, location...">
+            </div>
+            <button class="filter-btn" id="filter-btn">
+                <i class="fas fa-filter"></i>
+                <span>Filter</span>
+            </button>
+        </div>
+
+        <!-- START: DYNAMIC CARD LIST -->
+        <div class="card-list">
+            {% if reports %}
+                {% for report in reports %}
+                <div class="card" 
+                     data-name="{{ report.person_name or '' }}" 
+                     data-location="{{ report.last_seen_location or '' }}" 
+                     data-type="{{ report.report_type or '' }}" 
+                     data-gender="{{ report.person_gender or '' }}"
+                     data-age="{{ report.person_age or '' }}"
+                     data-date="{{ report.report_timestamp.split(' ')[0] if report.report_timestamp else '' }}">
+                    <div class="card-image-container">
+                        {% if report.photo_filename %}
+                            <img src="{{ url_for('static', filename='uploads/' + report.photo_filename) }}" alt="Photo of {{ report.person_name }}" class="card-image">
+                        {% else %}
+                            <img src="https://via.placeholder.com/600x400.png?text=Photo+Not+Available" alt="Photo of {{ report.person_name }}" class="card-image">
+                        {% endif %}
+                        <span class="report-type-tag {{ report.report_type }}">{{ report.report_type }}</span>
+                    </div>
+                    <div class="card-content">
+                        <h3 class="card-title">{{ report.person_name }}</h3>
+                        <div class="card-details">
+                            <div class="detail-item"><i class="fas fa-birthday-cake"></i><span>{{ report.person_age }} years old</span></div>
+                            <div class="detail-item"><i class="fas fa-venus-mars"></i><span>{{ report.person_gender }}</span></div>
+                            {% if report.height %}
+                            <div class="detail-item"><i class="fas fa-ruler-vertical"></i><span>{{ report.height }}</span></div>
+                            {% endif %}
+                            {% if report.last_seen_location %}
+                            <div class="detail-item"><i class="fas fa-map-marker-alt"></i><span>{{ report.last_seen_location }}</span></div>
+                            {% endif %}
+                        </div>
+
+                        <!-- MODIFICATION START: Collapsible more info section -->
+                        <div class="card-more-info">
+                            <div class="more-details-grid">
+                                {% if report.last_seen_date and report.last_seen_time %}
+                                <div class="detail-item"><i class="fas fa-clock"></i><span><b>Last Seen:</b> {{ report.last_seen_date }} at {{ report.last_seen_time }}</span></div>
+                                {% endif %}
+                                {% if report.weight %}
+                                <div class="detail-item"><i class="fas fa-weight"></i><span><b>Weight:</b> {{ report.weight }}</span></div>
+                                {% endif %}
+                                {% if report.hair_color %}
+                                <div class="detail-item"><i class="fas fa-user"></i><span><b>Hair:</b> {{ report.hair_color }}</span></div>
+                                {% endif %}
+                                {% if report.eye_color %}
+                                <div class="detail-item"><i class="fas fa-eye"></i><span><b>Eyes:</b> {{ report.eye_color }}</span></div>
+                                {% endif %}
+                                {% if report.skin_color %}
+                                <div class="detail-item"><i class="fas fa-palette"></i><span><b>Skin:</b> {{ report.skin_color }}</span></div>
+                                {% endif %}
+                                {% if report.birthmarks %}
+                                <div class="detail-item"><i class="fas fa-stamp"></i><span><b>Marks:</b> {{ report.birthmarks }}</span></div>
+                                {% endif %}
+                                {% if report.clothing %}
+                                <div class="detail-item"><i class="fas fa-tshirt"></i><span><b>Wearing:</b> {{ report.clothing }}</span></div>
+                                {% endif %}
+                                {% if report.other_details %}
+                                <div class="detail-item"><i class="fas fa-file-alt"></i><span><b>Other:</b> {{ report.other_details }}</span></div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <!-- MODIFICATION END -->
+                        
+                        <div class="card-footer">
+                           <div class="reporter-info">Reported by {{ report.reporter_name }} on {{ report.report_timestamp.split(' ')[0] }}</div>
+                           <!-- MODIFICATION START: More Info & Delete buttons -->
+                           <div class="card-actions">
+                               <button class="action-btn info-btn">
+                                   <i class="fas fa-info-circle"></i> More Info
+                               </button>
+                                {% if report.user_id == user.id %}
+                                <form action="{{ url_for('delete_report', report_id=report.id) }}" method="post" style="display: contents;">
+                                    <button type="submit" class="action-btn delete-btn" onclick="return confirm('Are you sure you want to permanently delete this report?');">
+                                        <i class="fas fa-trash-alt"></i> Delete
+                                    </button>
+                                </form>
+                                {% endif %}
+                           </div>
+                           <!-- MODIFICATION END -->
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="empty-state">
+                    <i class="fas fa-folder-open"></i>
+                    <p>No reports have been submitted yet.</p>
+                    <span>Be the first to create one!</span>
+                </div>
+            {% endif %}
+        </div>
+        <!-- END: DYNAMIC CARD LIST -->
+
+        <div id="no-results-message">
+             <i class="fas fa-search-minus"></i>
+             <p>No reports match your filter criteria.</p>
+             <span>Try adjusting your search or filters.</span>
+        </div>
+    </main>
+</div>
+
+<nav class="bottom-nav">
+    <a href="{{ url_for('dashboard') }}" class="nav-link" aria-label="Home">
+        <i class="fas fa-home"></i>
+        <span>Home</span>
+    </a>
+    <a href="{{ url_for('list_page') }}" class="nav-link active" aria-label="List">
+        <i class="fas fa-list-alt"></i>
+        <span>List</span>
+    </a>
+</nav>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const menuBtn = document.getElementById('menu-btn');
+    const userBtn = document.getElementById('user-btn');
+    const sideMenu = document.getElementById('side-menu');
+    const userProfile = document.getElementById('user-profile');
+    const backdrop = document.getElementById('backdrop');
+    const appShell = document.getElementById('app-shell');
+    const filterBtn = document.getElementById('filter-btn');
+    const filterModal = document.getElementById('filter-modal');
+    const closeFilterBtn = document.getElementById('close-filter-btn');
+    const searchInput = document.getElementById('search-input');
+    const applyFiltersBtn = document.getElementById('apply-filters-btn');
+    const resetFiltersBtn = document.getElementById('reset-filters-btn');
+    const filterForm = document.getElementById('filter-form');
+
+    const toggleMenu = (menu) => {
+        const isOpen = menu.classList.contains('open');
+        closeAllModals();
+        if (!isOpen) {
+            menu.classList.add('open');
+            backdrop.classList.add('visible');
+            if (menu === userProfile) {
+                appShell.classList.add('blur-background');
+            }
+        }
+    };
+    
+    const closeAllModals = () => {
+        sideMenu.classList.remove('open');
+        userProfile.classList.remove('open');
+        filterModal.classList.remove('open');
+        backdrop.classList.remove('visible');
+        appShell.classList.remove('blur-background');
+    };
+
+    menuBtn.addEventListener('click', () => toggleMenu(sideMenu));
+    userBtn.addEventListener('click', () => toggleMenu(userProfile));
+    backdrop.addEventListener('click', closeAllModals);
+    
+    document.querySelectorAll('.collapsible-header').forEach(header => {
+        header.addEventListener('click', () => {
+            const content = header.nextElementSibling;
+            header.classList.toggle('active');
+            content.classList.toggle('open');
+            if (content.style.maxHeight) {
+                content.style.maxHeight = null;
+            } else {
+                content.style.maxHeight = content.scrollHeight + "px";
+            }
+        });
+    });
+
+    function applyFilters() {
+        const searchTerm = searchInput.value.toLowerCase();
+        const reportType = document.querySelector('input[name="report_type"]:checked').value;
+        const gender = document.querySelector('input[name="gender"]:checked').value;
+        const minAge = document.getElementById('min-age').value;
+        const maxAge = document.getElementById('max-age').value;
+        const startDate = document.getElementById('start-date').value;
+        const endDate = document.getElementById('end-date').value;
+        const reportCards = document.querySelectorAll('.card-list .card');
+        const noResultsMessage = document.getElementById('no-results-message');
+        let visibleCount = 0;
+
+        reportCards.forEach(card => {
+            const name = card.dataset.name.toLowerCase();
+            const location = card.dataset.location.toLowerCase();
+            const type = card.dataset.type.toLowerCase();
+            const cardGender = card.dataset.gender.toLowerCase();
+            const age = parseInt(card.dataset.age, 10);
+            const date = card.dataset.date;
+
+            let isVisible = true;
+            if (searchTerm && !(name.includes(searchTerm) || location.includes(searchTerm))) {
+                isVisible = false;
+            }
+            if (reportType !== 'all' && type !== reportType) {
+                isVisible = false;
+            }
+            if (gender !== 'all' && cardGender !== gender.toLowerCase()) {
+                isVisible = false;
+            }
+            if (minAge && age < parseInt(minAge, 10)) { isVisible = false; }
+            if (maxAge && age > parseInt(maxAge, 10)) { isVisible = false; }
+            if (startDate && date < startDate) { isVisible = false; }
+            if (endDate && date > endDate) { isVisible = false; }
+
+            if (isVisible) {
+                card.style.display = 'flex';
+                visibleCount++;
+            } else {
+                card.style.display = 'none';
+            }
+        });
+
+        noResultsMessage.style.display = (visibleCount === 0 && reportCards.length > 0) ? 'block' : 'none';
+    }
+
+    filterBtn.addEventListener('click', () => toggleMenu(filterModal));
+    closeFilterBtn.addEventListener('click', closeAllModals);
+    searchInput.addEventListener('keyup', applyFilters);
+    applyFiltersBtn.addEventListener('click', () => {
+        applyFilters();
+        closeAllModals();
+    });
+    resetFiltersBtn.addEventListener('click', () => {
+        filterForm.reset();
+        applyFilters();
+    });
+    
+    // MODIFICATION START: JS for "More Info" button
+    document.querySelectorAll('.info-btn').forEach(button => {
+        button.addEventListener('click', function() {
+            const cardContent = this.closest('.card-content');
+            if (cardContent) {
+                const moreInfo = cardContent.querySelector('.card-more-info');
+                if (moreInfo) {
+                    if (moreInfo.style.maxHeight) {
+                        moreInfo.style.maxHeight = null;
+                        this.innerHTML = '<i class="fas fa-info-circle"></i> More Info';
+                    } else {
+                        moreInfo.style.maxHeight = moreInfo.scrollHeight + "px";
+                        this.innerHTML = '<i class="fas fa-minus-circle"></i> Less Info';
+                    }
+                }
+            }
+        });
+    });
+    // MODIFICATION END
+});
+</script>
+
+</body>
+</html>

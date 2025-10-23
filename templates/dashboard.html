@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - SearchIX</title>
+     <meta name="theme-color" content="#e63946">
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #e63946;
+            --background-color: #f8f9fa;
+            --form-bg-color: #ffffff;
+            --text-color: #343a40;
+            --light-text-color: #8a8a8a;
+            --shadow-color: rgba(100, 100, 100, 0.08);
+            --white-color: #ffffff;
+            --border-color: #e9ecef;
+        }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; 
+        font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+
+    body {
+        background-color: var(--background-color); color: var(--text-color);
+        transition: filter 0.3s ease;
+        padding-bottom: 80px; 
+        font-weight: 400;
+    }
+    
+    .blur-background { filter: blur(5px); pointer-events: none; }
+
+    .app-shell {
+        min-height: 100vh;
+        display: flex; flex-direction: column;
+    }
+
+    .top-nav {
+        display: flex; 
+        justify-content: center; 
+        align-items: center;
+        padding: 15px 20px; 
+        background-color: var(--white-color);
+        border-bottom: 1px solid var(--border-color);
+        position: sticky; 
+        top: 0; 
+        z-index: 100;
+    }
+
+    .top-nav-content {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+        max-width: 900px; 
+    }
+
+    .top-nav-btn {
+        background: none; border: none; font-size: 1.5rem;
+        color: var(--text-color); cursor: pointer;
+    }
+
+    .top-nav h1 { font-size: 1.5rem; color: var(--primary-color); font-weight: 600; }
+    
+    .side-menu {
+        position: fixed; top: 0; left: 0; width: 80%; max-width: 320px; height: 100%;
+        background-color: var(--white-color); 
+        box-shadow: 5px 0 30px rgba(0,0,0,0.05);
+        transform: translateX(-100%); transition: transform 0.3s ease-in-out;
+        z-index: 200; display: flex; flex-direction: column;
+    }
+    .side-menu.open { transform: translateX(0); }
+    .side-menu-header { display: flex; align-items: center; padding: 20px; border-bottom: 1px solid var(--border-color); }
+    .side-menu-header img { width: 45px; height: 45px; border-radius: 50%; } 
+    .side-menu-header span { font-size: 1.3rem; font-weight: 600; margin-left: 15px; } 
+    
+    .side-menu-content { padding: 15px; overflow-y: auto; }
+
+    .collapsible-section {
+        background: var(--background-color);
+        border-radius: 12px;
+        margin-bottom: 12px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+        transition: all 0.3s ease;
+    }
+    .collapsible-section:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(0,0,0,0.07);
+    }
+
+    .collapsible-header {
+        display: flex; 
+        align-items: center;
+        padding: 18px 20px;
+        cursor: pointer;
+        font-size: 1.05rem;
+        font-weight: 500;
+    }
+
+    .collapsible-header .fas {
+        width: 30px;
+        font-size: 1.1rem;
+        color: var(--primary-color);
+        margin-right: 15px;
+        transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .collapsible-header .fa-chevron-down {
+        margin-left: auto;
+        margin-right: 0;
+        font-size: 0.9rem;
+        color: var(--light-text-color);
+    }
+    .collapsible-header.active .fa-chevron-down {
+        transform: rotate(-180deg);
+    }
+
+    .collapsible-content {
+        max-height: 0;
+        overflow: hidden;
+        transition: max-height 0.4s ease-out, padding 0.3s ease-out;
+        color: var(--text-color);
+        font-size: 0.95rem;
+        font-weight: 300;
+        padding: 0 20px;
+        opacity: 0;
+        transition: max-height 0.4s ease-out, padding 0.3s ease-out, opacity 0.2s ease-in;
+    }
+    .collapsible-content p {
+        padding-bottom: 20px;
+    }
+    .collapsible-content.open {
+        opacity: 1;
+        transition: max-height 0.4s ease-out, padding 0.3s ease-out, opacity 0.3s ease-in 0.1s;
+    }
+    
+    .user-profile-modal {
+        position: fixed; top: 0; right: 0; width: 85%; max-width: 350px; height: 100%;
+        background-color: var(--white-color); 
+        box-shadow: -5px 0 30px rgba(0,0,0,0.05);
+        transform: translateX(100%); transition: transform 0.3s ease-in-out;
+        z-index: 200; display: flex; flex-direction: column;
+    }
+    .user-profile-modal.open { transform: translateX(0); }
+    .profile-header { 
+        padding: 25px 20px; 
+        background-color: var(--primary-color);
+        color: var(--white-color); text-align: center;
+    }
+    .profile-header h2 { font-size: 1.5rem; font-weight: 500; }
+    .profile-content { padding: 20px; overflow-y: auto; flex-grow: 1; display: flex; flex-direction: column; }
+    
+    .profile-info-grid { display: flex; flex-direction: column; gap: 22px; margin-bottom: 25px; } 
+    .profile-info-item { display: flex; align-items: center; }
+    .profile-info-icon { font-size: 1.3rem; color: var(--primary-color); width: 35px; text-align: center; margin-right: 18px; opacity: 0.8; }
+    .profile-info-text .label { font-size: 0.75rem; color: var(--light-text-color); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 400; }
+    .profile-info-text .value { font-size: 1rem; font-weight: 500; color: var(--text-color); }
+    
+    .profile-content-footer { margin-top: auto; }
+
+    .backdrop {
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+        background-color: rgba(0,0,0,0.4); opacity: 0; transition: opacity 0.3s ease;
+        pointer-events: none; z-index: 199;
+    }
+    .backdrop.visible { opacity: 1; pointer-events: auto; }
+
+    main {
+        padding: 20px; 
+        background-color: var(--background-color);
+        width: 100%;
+        max-width: 900px;
+        margin: 0 auto;
+    }
+
+    .welcome-banner {
+        background-color: var(--primary-color);
+        color: var(--white-color); padding: 30px 25px; border-radius: 15px;
+        margin-bottom: 25px;
+    }
+    .welcome-banner h2 { font-size: 1.8rem; font-weight: 500; margin-bottom: 5px; }
+    .welcome-banner p { opacity: 0.9; font-weight: 300; }
+
+    .report-form {
+        background-color: var(--form-bg-color); padding: 25px;
+        border-radius: 15px; 
+        box-shadow: 0 8px 40px var(--shadow-color);
+    }
+
+    .form-section { margin-bottom: 25px; border-bottom: 1px solid var(--border-color); padding-bottom: 25px; }
+    .form-section:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+    .section-header {
+        display: flex; align-items: center; font-size: 1.2rem; 
+        font-weight: 500; 
+        color: var(--primary-color);
+        margin-bottom: 20px;
+    }
+    .section-header .fas { margin-right: 12px; font-size: 1.1rem; }
+
+    .form-group { margin-bottom: 15px; }
+    .form-group label { display: block; font-weight: 400; margin-bottom: 8px; font-size: 0.95rem; }
+    
+    input[type="text"], input[type="number"], input[type="date"],
+    input[type="time"], textarea, select {
+        width: 100%; padding: 12px 15px; border: 1px solid var(--border-color); border-radius: 8px;
+        font-size: 1rem; color: var(--text-color); transition: all 0.2s ease;
+        font-weight: 300;
+    }
+    input:focus, textarea:focus, select:focus {
+        outline: none; border-color: var(--primary-color);
+        box-shadow: none;
+    }
+
+    textarea { resize: vertical; min-height: 80px; }
+
+    .report-type-toggle { display: flex; border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; }
+    .report-type-toggle label { flex: 1; text-align: center; padding: 12px; cursor: pointer; transition: all 0.2s ease; font-weight: 500; }
+    .report-type-toggle input { display: none; }
+    .report-type-toggle input:checked + label { background-color: var(--primary-color); color: var(--white-color); }
+
+    .upload-area { border: 2px dashed var(--border-color); border-radius: 8px; padding: 20px; text-align: center; }
+    #photo-upload-btn {
+        background-color: transparent; color: var(--text-color);
+        padding: 10px 20px; border-radius: 8px; cursor: pointer;
+        border: 1px solid var(--border-color); font-weight: 500;
+        transition: all 0.2s ease;
+    }
+    #photo-upload-btn:hover {
+        background-color: #f1f3f5;
+        border-color: #e0e4e7;
+    }
+    #photo-upload-btn .fas { margin-right: 8px; }
+
+    .upload-area-hint {
+        font-size: 0.8rem;
+        color: var(--light-text-color);
+        margin-top: 10px;
+        font-weight: 300;
+    }
+
+    .preview-container { margin-top: 15px; display: flex; flex-wrap: wrap; gap: 10px; }
+    .preview-item { position: relative; }
+    .preview-item img { width: 80px; height: 80px; border-radius: 8px; object-fit: cover; }
+    .delete-btn {
+        position: absolute; top: -5px; right: -5px;
+        width: 20px; height: 20px; background-color: var(--primary-color);
+        color: white; border: none; border-radius: 50%;
+        display: grid; place-items: center; cursor: pointer; font-size: 0.8rem;
+    }
+
+    .hidden-visually { display: none; }
+    
+    .confirmation { display: flex; align-items: center; margin-top: 20px; }
+    #confirm-check { width: 18px; height: 18px; margin-right: 10px; }
+    .confirmation label { font-size: 0.9rem; color: var(--light-text-color); font-weight: 300; }
+    
+    #submit-btn {
+        width: 100%; padding: 15px; border: none;
+        background-color: #ccc; color: var(--white-color); border-radius: 8px; margin-top: 20px;
+        font-size: 1.1rem; font-weight: 500; transition: all 0.3s ease;
+        cursor: not-allowed;
+    }
+    #submit-btn:enabled {
+        background-color: var(--primary-color); cursor: pointer;
+    }
+    #submit-btn:enabled:hover { 
+        transform: none; 
+        box-shadow: none; 
+        filter: brightness(110%);
+    }
+    #submit-btn .fas { margin-left: 10px; }
+
+    .bottom-nav {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        background-color: var(--white-color);
+        display: flex;
+        justify-content: space-around;
+        padding: 10px 0;
+        box-shadow: 0 -2px 20px var(--shadow-color);
+        z-index: 150;
+    }
+    .nav-link {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-decoration: none;
+        color: var(--light-text-color);
+        font-size: 0.8rem;
+        transition: color 0.2s ease;
+        font-weight: 400;
+    }
+    .nav-link .fas {
+        font-size: 1.4rem;
+        margin-bottom: 4px;
+    }
+    .nav-link:hover, .nav-link.active {
+        color: var(--primary-color);
+    }
+
+    .logout-btn {
+        display: block;
+        width: 100%;
+        padding: 14px;
+        margin-top: 20px;
+        background-color: var(--primary-color);
+        color: var(--white-color);
+        border: none;
+        border-radius: 8px;
+        text-align: center;
+        text-decoration: none;
+        font-size: 1.1rem;
+        font-weight: 500;
+        transition: all 0.2s ease;
+    }
+    .logout-btn:hover {
+        filter: brightness(110%);
+        transform: none;
+        box-shadow: none;
+    }
+    .logout-btn .fas {
+        margin-left: 8px;
+    }
+    .success-overlay {
+        position: fixed;
+        top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(255, 255, 255, 0.8);
+        backdrop-filter: blur(8px);
+        display: flex; justify-content: center; align-items: center;
+        z-index: 999;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.3s ease, visibility 0s 0.3s;
+    }
+    .success-overlay.visible {
+        opacity: 1;
+        visibility: visible;
+        transition-delay: 0s;
+    }
+    .success-animation {
+        display: flex; flex-direction: column; align-items: center;
+        transform: scale(0.8);
+        transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .success-overlay.visible .success-animation {
+        transform: scale(1);
+    }
+    .checkmark-circle {
+        stroke-dasharray: 166;
+        stroke-dashoffset: 166;
+        stroke-width: 4;
+        stroke-miterlimit: 10;
+        stroke: var(--primary-color);
+        fill: none;
+        animation: stroke 0.6s cubic-bezier(0.65, 0, 0.45, 1) forwards;
+    }
+    .checkmark {
+        width: 80px; height: 80px;
+        border-radius: 50%;
+        display: block;
+        stroke-width: 4;
+        stroke: #fff;
+        stroke-miterlimit: 10;
+        box-shadow: inset 0px 0px 0px var(--primary-color);
+        animation: fill .4s ease-in-out .4s forwards, scale .3s ease-in-out .9s both;
+    }
+    .checkmark-check {
+        transform-origin: 50% 50%;
+        stroke-dasharray: 48;
+        stroke-dashoffset: 48;
+        animation: stroke 0.3s cubic-bezier(0.65, 0, 0.45, 1) 0.8s forwards;
+    }
+    @keyframes stroke { 100% { stroke-dashoffset: 0; } }
+    @keyframes scale { 0%, 100% { transform: none; } 50% { transform: scale3d(1.1, 1.1, 1); } }
+    @keyframes fill { 100% { box-shadow: inset 0px 0px 0px 40px var(--primary-color); } }
+    .success-message {
+        margin-top: 25px;
+        font-size: 1.4rem;
+        font-weight: 600;
+        color: var(--primary-color);
+        text-align: center;
+    }
+
+</style>
+</head>
+<body>
+
+<!-- Side Menu and Profile Modals (Unchanged) -->
+<nav class="side-menu" id="side-menu">
+    <div class="side-menu-header">
+        <img src="{{ url_for('static', filename='logo.png') }}" alt="SearchIX Logo">
+        <span><b>SearchIX</b></span>
+    </div>
+    <div class="side-menu-content">
+         <div class="collapsible-section">
+            <div class="collapsible-header">
+                <i class="fas fa-building-shield"></i>
+                <span>Nearby Police Station</span>
+                <i class="fas fa-chevron-down"></i>
+            </div>
+            <div class="collapsible-content">
+                <p>Fetching your location to find the nearest police station... (This is a placeholder)</p>
+            </div>
+        </div>
+        <div class="collapsible-section">
+            <div class="collapsible-header">
+                <i class="fas fa-info-circle"></i>
+                <span>About Us</span>
+                <i class="fas fa-chevron-down"></i>
+            </div>
+            <div class="collapsible-content">
+                <p>SearchIX is a community-driven platform dedicated to connecting people and helping to find lost individuals. Our mission is to leverage technology to bring loved ones back together.</p>
+            </div>
+        </div>
+         <div class="collapsible-section">
+            <div class="collapsible-header">
+                <i class="fas fa-envelope-open-text"></i>
+                <span>Contact Us</span>
+                <i class="fas fa-chevron-down"></i>
+            </div>
+            <div class="collapsible-content">
+                <p>For support or inquiries, please email us at: support@searchix.dev (This is a placeholder)</p>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<div class="user-profile-modal" id="user-profile">
+    <div class="profile-header"><h2>User Profile</h2></div>
+    {% if user %}
+    <div class="profile-content">
+        <div class="profile-info-grid">
+            <div class="profile-info-item"><i class="fas fa-user-circle profile-info-icon"></i><div class="profile-info-text"><span class="label">Full Name</span><p class="value">{{ user.name }}</p></div></div>
+            <div class="profile-info-item"><i class="fas fa-envelope profile-info-icon"></i><div class="profile-info-text"><span class="label">Email ID</span><p class="value">{{ user.email }}</p></div></div>
+            <div class="profile-info-item"><i class="fas fa-phone-alt profile-info-icon"></i><div class="profile-info-text"><span class="label">Contact No.</span><p class="value">{{ user.contact }}</p></div></div>
+            <div class="profile-info-item"><i class="fas fa-id-card profile-info-icon"></i><div class="profile-info-text"><span class="label">Aadhaar No.</span><p class="value">{{ user.aadhaar }}</p></div></div>
+            <div class="profile-info-item"><i class="fas fa-birthday-cake profile-info-icon"></i><div class="profile-info-text"><span class="label">Date of Birth</span><p class="value">{{ user.dob }}</p></div></div>
+            <div class="profile-info-item"><i class="fas fa-tint profile-info-icon"></i><div class="profile-info-text"><span class="label">Blood Group</span><p class="value">{{ user.blood_group }}</p></div></div>
+            <div class="profile-info-item"><i class="fas fa-map-marked-alt profile-info-icon"></i><div class="profile-info-text"><span class="label">Location</span><p class="value">{{ user.city }}, {{ user.state }}, {{ user.pincode }}</p></div></div>
+        </div>
+        <div class="profile-content-footer"><a href="{{ url_for('logout') }}" class="logout-btn">Logout <i class="fas fa-sign-out-alt"></i></a></div>
+    </div>
+    {% endif %}
+</div>
+<div class="backdrop" id="backdrop"></div>
+<div class="success-overlay" id="success-overlay">
+    <div class="success-animation">
+        <svg class="checkmark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52">
+            <circle class="checkmark-circle" cx="26" cy="26" r="25" fill="none" /><path class="checkmark-check" fill="none" d="M14.1 27.2l7.1 7.2 16.7-16.8" />
+        </svg>
+        <p class="success-message">Report Submitted<br>Successfully!</p>
+    </div>
+</div>
+<!-- End of Unchanged Sections -->
+
+<div class="app-shell" id="app-shell">
+    <header class="top-nav">
+        <div class="top-nav-content">
+            <button class="top-nav-btn" id="menu-btn" aria-label="Open navigation menu"><i class="fas fa-bars"></i></button>
+            <h1>SearchIX</h1>
+            <button class="top-nav-btn" id="user-btn" aria-label="Open user profile"><i class="fas fa-user-circle"></i></button>
+        </div>
+    </header>
+    
+    <main>
+        <div class="welcome-banner">
+            <h2>Welcome, {{ user.name if user else 'Guest' }}!</h2> 
+            <p>Let's help find someone. Please fill out the form below with as much detail as possible.</p>
+        </div>
+        
+        <!-- MODIFIED: Added enctype for file uploads -->
+        <form action="{{ url_for('submit_report') }}" method="POST" class="report-form" id="main-form" enctype="multipart/form-data">
+            
+            <!-- All form sections up to upload area are unchanged -->
+            <div class="form-section">
+                <div class="section-header"><i class="fas fa-user"></i>Personal Information</div>
+                <div class="form-group"><label for="person-name">Full Name</label><input type="text" id="person-name" name="person_name" required title="Enter the person's full name"></div>
+                <div class="form-group"><label for="person-age">Age (Approx.)</label><input type="number" id="person-age" name="person_age" required title="Enter the person's approximate age"></div>
+                <div class="form-group"><label for="person-gender">Gender</label><select id="person-gender" name="person_gender" required title="Select the person's gender"><option disabled selected value="">Select Gender</option><option value="Male">Male</option><option value="Female">Female</option><option value="Other">Other</option></select></div>
+            </div>
+            <div class="form-section">
+                <div class="section-header"><i class="fas fa-ruler-combined"></i>Physical Description</div>
+                <div class="form-group"><label for="height">Height (e.g., 5' 8")</label><input type="text" id="height" name="height" title="Enter the person's height"></div>
+                <div class="form-group"><label for="weight">Weight (Approx. in kg)</label><input type="number" id="weight" name="weight" title="Enter the person's approximate weight in kg"></div>
+                <div class="form-group"><label for="hair-color">Hair Colour</label><input type="text" id="hair-color" name="hair_color" title="Enter the person's hair color"></div>
+                <div class="form-group"><label for="eye-color">Eye Colour</label><input type="text" id="eye-color" name="eye_color" title="Enter the person's eye color"></div>
+                <div class="form-group"><label for="skin-color">Skin Tone/Complexion</label><input type="text" id="skin-color" name="skin_color" title="Enter the person's skin tone or complexion"></div>
+                <div class="form-group"><label for="birthmarks">Identifying Marks (Scars, Tattoos)</label><textarea id="birthmarks" name="birthmarks" placeholder="e.g., Scar on left cheek" title="Describe any identifying marks"></textarea></div>
+            </div>
+            <div class="form-section">
+                <div class="section-header"><i class="fas fa-clock"></i>Last Seen Details</div>
+                <div class="form-group"><label for="last-seen-date">Date</label><input type="date" id="last-seen-date" name="last_seen_date" title="Select the date the person was last seen"></div>
+                <div class="form-group"><label for="last-seen-time">Time</label><input type="time" id="last-seen-time" name="last_seen_time" title="Select the time the person was last seen"></div>
+                <div class="form-group"><label for="last-seen-location">Location (City, Area)</label><input type="text" id="last-seen-location" name="last_seen_location" title="Enter the location where the person was last seen"></div>
+                <div class="form-group"><label for="clothing">Clothing Description</label><textarea id="clothing" name="clothing" placeholder="e.g., Blue T-shirt, black jeans" title="Describe the clothing the person was last seen wearing"></textarea></div>
+                <div class="form-group"><label for="other-details">Other Relevant Details</label><textarea id="other-details" name="other_details" placeholder="e.g., Carrying a bag, seemed distressed" title="Provide any other relevant details"></textarea></div>
+            </div>
+            <div class="form-section">
+                <div class="section-header"><i class="fas fa-bullhorn"></i>Report Type</div>
+                <div class="report-type-toggle">
+                    <input type="radio" id="report-lost" name="report_type" value="lost" title="Select to report a lost person" checked><label for="report-lost">Report Lost Person</label>
+                    <input type="radio" id="report-found" name="report_type" value="found" title="Select to report a found person"><label for="report-found">Report Found Person</label>
+                </div>
+            </div>
+            <div class="form-section">
+                <div class="section-header"><i class="fas fa-map-marker-alt"></i>Your Contact Information</div>
+                {% if user %}
+                <div class="form-group"><label>Your Name (Auto-filled)</label><input type="text" name="reporter_name" value="{{ user.name }}" readonly title="Your name (from your profile)"></div>
+                <div class="form-group"><label>Your Contact (Auto-filled)</label><input type="text" name="reporter_contact" value="{{ user.contact }}" readonly title="Your contact number (from your profile)"></div>
+                {% endif %}
+                <div class="form-group"><label>Current Location (Lat, Lon)</label><input type="text" id="live-location" name="live_location" readonly placeholder="Fetching location..." title="Your current geographic coordinates"></div>
+                <div class="form-group"><label>Current Date & Time</label><input type="text" id="live-datetime" name="live_datetime" readonly title="The current date and time"></div>
+            </div>
+            
+            <div class="form-section">
+                <div class="section-header"><i class="fas fa-camera"></i>Add Photos or Videos</div>
+                <div class="upload-area">
+                    <!-- The input `name` attribute must be "files" to match the backend `request.files.getlist("files")` -->
+                    <input type="file" id="file-input" name="files" multiple accept="image/*,video/*" class="hidden-visually">
+                    <button type="button" id="photo-upload-btn"><i class="fas fa-upload"></i>Choose Files</button>
+                    <p class="upload-area-hint">You can select multiple files</p>
+                </div>
+                <div class="preview-container" id="preview-container"></div>
+            </div>
+            
+            <div class="confirmation">
+                <input type="checkbox" id="confirm-check" name="confirmation">
+                <label for="confirm-check">I confirm all provided data is correct and genuine.</label>
+            </div>
+            <button type="submit" id="submit-btn" disabled>Submit Report <i class="fas fa-paper-plane"></i></button>
+
+        </form>
+    </main>
+</div>
+
+<nav class="bottom-nav">
+    <a href="{{ url_for('dashboard') }}" class="nav-link active" aria-label="Home"><i class="fas fa-home"></i><span>Home</span></a>
+    <a href="{{ url_for('list_page') }}" class="nav-link" aria-label="List"><i class="fas fa-list-alt"></i><span>List</span></a>
+</nav>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // Sidemenu, Profile, Backdrop, and Collapsible functionality (Unchanged)
+    const menuBtn = document.getElementById('menu-btn'), userBtn = document.getElementById('user-btn'),
+          sideMenu = document.getElementById('side-menu'), userProfile = document.getElementById('user-profile'),
+          backdrop = document.getElementById('backdrop'), appShell = document.getElementById('app-shell');
+    const toggleMenu = (menu) => {
+        const isOpen = menu.classList.contains('open'); closeAllModals();
+        if (!isOpen) { menu.classList.add('open'); backdrop.classList.add('visible'); if (menu === userProfile) { appShell.classList.add('blur-background'); }}
+    };
+    const closeAllModals = () => {
+        sideMenu.classList.remove('open'); userProfile.classList.remove('open');
+        backdrop.classList.remove('visible'); appShell.classList.remove('blur-background');
+    };
+    menuBtn.addEventListener('click', () => toggleMenu(sideMenu));
+    userBtn.addEventListener('click', () => toggleMenu(userProfile));
+    backdrop.addEventListener('click', closeAllModals);
+    document.querySelectorAll('.collapsible-header').forEach(header => {
+        header.addEventListener('click', () => {
+            const content = header.nextElementSibling;
+            header.classList.toggle('active'); content.classList.toggle('open');
+            if (content.style.maxHeight) { content.style.maxHeight = null; } else { content.style.maxHeight = content.scrollHeight + "px"; }
+        });
+    });
+
+    // Geolocation and Live Time functionality (Unchanged)
+    const liveLocationInput = document.getElementById('live-location');
+    const liveDateTimeInput = document.getElementById('live-datetime');
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(position => {
+            liveLocationInput.value = `${position.coords.latitude.toFixed(6)}, ${position.coords.longitude.toFixed(6)}`;
+        }, () => { liveLocationInput.value = "Location access denied."; });
+    } else { liveLocationInput.value = "Geolocation not supported."; }
+    setInterval(() => { liveDateTimeInput.value = new Date().toLocaleString(); }, 1000);
+
+    // ---- START: NEW/MODIFIED SCRIPT FOR MULTIPLE FILE UPLOAD WITH DELETION ----
+    const fileInput = document.getElementById('file-input');
+    const uploadBtn = document.getElementById('photo-upload-btn');
+    const previewContainer = document.getElementById('preview-container');
+    
+    // We use a DataTransfer object to hold the list of files to be uploaded.
+    // This is necessary because the default FileList object is read-only.
+    const fileStore = new DataTransfer();
+
+    uploadBtn.addEventListener('click', () => fileInput.click());
+    
+    fileInput.addEventListener('change', () => {
+        // Add newly selected files to our store and generate previews.
+        Array.from(fileInput.files).forEach(file => {
+            fileStore.items.add(file);
+            displayPreview(file);
+        });
+        // Update the actual input's file list with the content of our store.
+        fileInput.files = fileStore.files;
+    });
+
+    function displayPreview(file) {
+        // Create a preview only for image files. Non-image files will still be in the upload list.
+        if (file.type.startsWith('image/')) {
+            const reader = new FileReader();
+            reader.onload = e => {
+                const previewItem = document.createElement('div');
+                previewItem.className = 'preview-item';
+                previewItem.setAttribute('data-filename', file.name); // Link preview to filename
+                previewItem.innerHTML = `
+                    <img src="${e.target.result}" alt="${file.name}">
+                    <button type="button" class="delete-btn" aria-label="Delete image"><i class="fas fa-times"></i></button>
+                `;
+                previewContainer.appendChild(previewItem);
+                
+                // Add click listener to the delete button
+                previewItem.querySelector('.delete-btn').addEventListener('click', () => {
+                    removeFile(file.name); // Remove from our store
+                    previewItem.remove(); // Remove the preview element
+                });
+            };
+            reader.readAsDataURL(file);
+        }
+    }
+
+    function removeFile(fileName) {
+        const newFileStore = new DataTransfer();
+        // Create a new file store, adding all files except the one being deleted
+        Array.from(fileStore.files).forEach(file => {
+            if (file.name !== fileName) {
+                newFileStore.items.add(file);
+            }
+        });
+
+        // Replace the old store's files with the new list
+        fileInput.files = newFileStore.files;
+        // Update the master fileStore object as well
+        fileStore.clearData();
+        Array.from(newFileStore.files).forEach(file => fileStore.items.add(file));
+    }
+    // ---- END: NEW/MODIFIED FILE UPLOAD SCRIPT ----
+
+    // Submit button enable/disable functionality (Unchanged)
+    const confirmCheck = document.getElementById('confirm-check');
+    const submitBtn = document.getElementById('submit-btn');
+    confirmCheck.addEventListener('change', () => {
+        submitBtn.disabled = !confirmCheck.checked;
+    });
+    
+    // Form submission animation functionality (Unchanged)
+    const mainForm = document.getElementById('main-form');
+    const successOverlay = document.getElementById('success-overlay');
+    mainForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        successOverlay.classList.add('visible');
+        setTimeout(() => { e.target.submit(); }, 2500);
+    });
+});
+</script>
+</body>
+</html>
